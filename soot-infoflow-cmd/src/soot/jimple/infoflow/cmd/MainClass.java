@@ -3,12 +3,11 @@ package soot.jimple.infoflow.cmd;
 import java.io.File;
 import java.io.FilenameFilter;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
 
+import com.google.common.base.Stopwatch;
+import com.google.common.base.Ticker;
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.CommandLineParser;
 import org.apache.commons.cli.DefaultParser;
@@ -29,6 +28,7 @@ import soot.jimple.infoflow.InfoflowConfiguration.LayoutMatchingMode;
 import soot.jimple.infoflow.InfoflowConfiguration.PathBuildingAlgorithm;
 import soot.jimple.infoflow.InfoflowConfiguration.PathReconstructionMode;
 import soot.jimple.infoflow.InfoflowConfiguration.StaticFieldTrackingMode;
+import soot.jimple.infoflow.android.EvaluationConfig;
 import soot.jimple.infoflow.android.InfoflowAndroidConfiguration;
 import soot.jimple.infoflow.android.InfoflowAndroidConfiguration.CallbackAnalyzer;
 import soot.jimple.infoflow.android.SetupApplication;
@@ -58,6 +58,12 @@ public class MainClass {
 	protected SetupApplication analyzer = null;
 	protected ReportMissingSummaryWrapper reportMissingSummaryWrapper;
 
+	protected static Stopwatch stopWatch = null;
+
+	static Stopwatch analysisStopWatch = null;
+
+	protected static Timer timer = new Timer();
+
 	protected Set<String> filesToSkip = new HashSet<>();
 
 	// Files
@@ -84,6 +90,8 @@ public class MainClass {
 	private static final String OPTION_MISSING_SUMMARIES_FILE = "ms";
 	private static final String OPTION_OUTPUT_LINENUMBERS = "ol";
 	private static final String OPTION_ORIGINAL_NAMES = "on";
+	private static final String OPTION_PROPAGATION_COUNT = "pct";
+	private static final String OPTION_METHOD_PROPAGATION_COUNT = "mpct";
 
 	// Taint wrapper
 	private static final String OPTION_TAINT_WRAPPER = "tw";
@@ -174,7 +182,10 @@ public class MainClass {
 				"Enable the output of bytecode line numbers associated with sources and sinks in XML results");
 		options.addOption(OPTION_ORIGINAL_NAMES, "originalnames", false,
 				"Enable the usage of original variablenames if available");
-
+		options.addOption(OPTION_PROPAGATION_COUNT, "propagationCount", true,
+				"To preempt the run if the number of propagated values exceeds the given value");
+		options.addOption(OPTION_METHOD_PROPAGATION_COUNT, "methodPropagationCount", true,
+				"To preempt the run if the number of propagated methods exceeds the given value");
 		// Taint wrapper
 		options.addOption(OPTION_TAINT_WRAPPER, "taintwrapper", true,
 				"Use the specified taint wrapper algorithm (NONE, EASY, STUBDROID, MULTI)");
@@ -254,7 +265,28 @@ public class MainClass {
 
 	public static void main(String[] args) throws Exception {
 		MainClass main = new MainClass();
+		String[] args1 = new String[] {
+//				"-a", "/Users/ashikmr/Desktop/FeatureCorrelation/apks/fdroid_apks_29_35/com.igisw.openmoneybox_65.apk",
+				"-a", "/Users/ashikmr/Desktop/FeatureCorrelation/apks/fdroid_apks_1_3/ademar.bitac_8.apk",
+				"-p", "/Users/ashikmr/Desktop/FeatureCorrelation/supporting_files/platforms",
+				"-s", "/Users/ashikmr/Desktop/FeatureCorrelation/supporting_files/SourcesAndSinks.txt",
+				"-o", "/Users/ashikmr/Desktop/FlowDroid/sootOutput/com.bobek.compass_31/one.xml",
+				"-aa", "FLOWSENSITIVE",
+				"-ca", "DEFAULT",
+				"-ce", "PROPAGATECONSTS",
+				"-cg", "SPARK",
+				"-cs", "SOURCELIST",
+				"-ds", "CONTEXTFLOWSENSITIVE",
+				"-i", "NONE",
+				"-l", "PWD",
+				"-pa", "CONTEXTSENSITIVE",
+				"-pr", "NONE",
+				"-sf", "CONTEXTFLOWSENSITIVE",
+				"-tw", "DEFAULT",
+				"-dir", "FORWARDS"
+		};
 		main.run(args);
+		timer.cancel();
 	}
 
 	protected void run(String[] args) throws Exception {
@@ -778,6 +810,10 @@ public class MainClass {
 			config.setLogSourcesAndSinks(true);
 		if (cmd.hasOption(OPTION_PATH_SPECIFIC_RESULTS))
 			config.setPathAgnosticResults(false);
+		if (cmd.hasOption(OPTION_METHOD_PROPAGATION_COUNT))
+			config.setMethodPropagationCount(Long.parseLong(cmd.getOptionValue(OPTION_METHOD_PROPAGATION_COUNT)));
+		if (cmd.hasOption(OPTION_PROPAGATION_COUNT))
+			config.setPropagationCount(Long.parseLong(cmd.getOptionValue(OPTION_PROPAGATION_COUNT)));
 		if (cmd.hasOption(OPTION_SINGLE_JOIN_POINT))
 			config.getSolverConfiguration().setSingleJoinPointAbstraction(true);
 		{

@@ -170,7 +170,10 @@ public class InfoflowSolver extends IFDSSolver<Unit, Abstraction, IInfoflowCFG>
 	public long getPropagationCount() {
 		return propagationCount.sum();
 	}
-
+	@Override
+	public long getMethodsPropagatedCount() {
+		return 0;
+	}
 	@Override
 	public AbstractInfoflowProblem getTabulationProblem() {
 		return problem;

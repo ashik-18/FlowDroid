@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;
@@ -1526,18 +1528,70 @@ public abstract class AbstractInfoflow implements IInfoflow {
 	private void solveIFDSProblem(InfoflowPerformanceData performanceData, IInfoflowSolver forwardSolver,
 			IInfoflowSolver backwardSolver, IInfoflowSolver additionalSolver, IInfoflowSolver additionalAliasSolver,
 			InterruptableExecutor executor) {
+
+		final long maxPropagationCount = manager.getConfig().getPropagationCount();
+		final long maxMethodPropagationCount = manager.getConfig().getMethodPropagationCount();
+
+		final AtomicReference<RuntimeException> propagationLimitException =
+				new AtomicReference<>(null);
+
+		ScheduledExecutorService propagationWatcher;
+		ScheduledFuture<?> propagationWatcherTask = null;
+
+		propagationWatcher = Executors.newSingleThreadScheduledExecutor(r -> {
+			Thread t = new Thread(r, "FlowDroid Propagation Count Watcher");
+			t.setDaemon(true);
+			return t;
+		});
+
+		propagationWatcherTask = propagationWatcher.scheduleAtFixedRate(() -> {
+			long currentForwardPropagationCount = forwardSolver.getPropagationCount();
+			long currentForwardMethodPropagationCount = forwardSolver.getMethodsPropagatedCount();
+			long currentBackwardPropagationCount = backwardSolver != null ? backwardSolver.getPropagationCount() : 0;
+			long currentBackwardMethodPropagationCount = backwardSolver != null ? backwardSolver.getMethodsPropagatedCount() : 0;
+
+			long currentPropagationCount = currentForwardPropagationCount + currentBackwardPropagationCount;
+			long currentMethodPropagationCount = currentForwardMethodPropagationCount + currentBackwardMethodPropagationCount;
+
+			RuntimeException ex = null;
+			if (maxPropagationCount > 0 && currentPropagationCount > maxPropagationCount) {
+				ex = new RuntimeException(
+						"Propagation count limit exceeded: "
+								+ currentPropagationCount + " > " + maxPropagationCount);
+			}
+			else if (maxMethodPropagationCount > 0 && currentMethodPropagationCount > maxMethodPropagationCount) {
+				ex = new RuntimeException(
+						"Method propagation count limit exceeded: "
+								+ currentMethodPropagationCount + " > " + maxMethodPropagationCount);
+			}
+			if (ex != null) {
+				propagationLimitException.set(ex);
+				logger.error(ex.getMessage());
+				throw ex;
+			}
+		}, 0, 1, TimeUnit.SECONDS);
+
+
 		// Initialize the performance data
 		if (performanceData.getTaintPropagationSeconds() < 0)
 			performanceData.setTaintPropagationSeconds(0);
 		long beforeTaintPropagation = System.nanoTime();
 
-		// Solve the main IFDS problem
-		runWithWatcher(AnalysisPhase.TAINT_PROPAGATION, () -> {
-			onBeforeTaintPropagation(forwardSolver, backwardSolver);
-			forwardSolver.solve();
-			return null;
-		}, forwardSolver, backwardSolver);
+		try {
+			// Solve the main IFDS problem
+			runWithWatcher(AnalysisPhase.TAINT_PROPAGATION, () -> {
+				onBeforeTaintPropagation(forwardSolver, backwardSolver);
+				forwardSolver.solve();
+				return null;
+			}, forwardSolver, backwardSolver);
 
+			if (propagationLimitException.get() != null)
+				throw propagationLimitException.get();
+		}
+		finally {
+            propagationWatcherTask.cancel(true);
+            propagationWatcher.shutdownNow();
+		}
 		// Not really nice, but sometimes Heros returns before all
 		// executor tasks are actually done. This way, we give it a
 		// chance to terminate gracefully before moving on.
@@ -1565,9 +1619,11 @@ public abstract class AbstractInfoflow implements IInfoflow {
 		performanceData.addTaintPropagationSeconds(taintPropagationSeconds);
 		performanceData.addEdgePropagationCount(forwardSolver.getPropagationCount());
 		performanceData.setInfoflowPropagationCount(forwardSolver.getPropagationCount());
+		performanceData.addMethodPropagationCount(forwardSolver.getMethodsPropagatedCount());
 		if (backwardSolver != null) {
 			performanceData.setAliasPropagationCount(backwardSolver.getPropagationCount());
 			performanceData.addEdgePropagationCount(backwardSolver.getPropagationCount());
+			performanceData.addMethodPropagationCount(backwardSolver.getMethodsPropagatedCount());
 		}
 
 		// Print taint wrapper statistics
@@ -1594,10 +1650,11 @@ public abstract class AbstractInfoflow implements IInfoflow {
 					taintPropagationSeconds, res == null ? 0 : res.size());
 		} else {
 			logger.info(
-					"IFDS problem with {} forward and {} backward edges solved in {} seconds, "
+					"IFDS problem with {} forward and {} backward edges methods propagated {} solved in {} seconds, "
 							+ "processing {} results...",
+
 					forwardSolver.getPropagationCount(),
-					backwardSolver == null ? 0 : backwardSolver.getPropagationCount(), taintPropagationSeconds,
+					backwardSolver == null ? 0 : backwardSolver.getPropagationCount(), forwardSolver.getMethodsPropagatedCount(), taintPropagationSeconds,
 					res == null ? 0 : res.size());
 		}
 	}

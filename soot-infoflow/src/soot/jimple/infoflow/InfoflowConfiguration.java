@@ -1394,6 +1394,8 @@ public class InfoflowConfiguration {
 	}
 
 	private boolean pathAgnosticResults = true;
+	private long propagationCount = 0;
+	private long methodPropagationCount = 0;
 	private static boolean oneResultPerAccessPath = false;
 	private int stopAfterFirstKFlows = 0;
 	private ImplicitFlowMode implicitFlowMode = ImplicitFlowMode.NoImplicitFlows;
@@ -1512,6 +1514,24 @@ public class InfoflowConfiguration {
 	 */
 	public boolean getPathAgnosticResults() {
 		return pathAgnosticResults;
+	}
+
+
+	public void setPropagationCount(long propagationCount) {
+		this.propagationCount = propagationCount;
+	}
+
+	public void setMethodPropagationCount(long methodPropagationCount) {
+		this.methodPropagationCount = methodPropagationCount;
+	}
+
+
+	public long getPropagationCount() {
+		return this.propagationCount;
+	}
+
+	public long getMethodPropagationCount() {
+		return this.methodPropagationCount;
 	}
 
 	/**

@@ -126,6 +126,9 @@ public class IFDSSolver<N, D extends FastSolverLinkedNode<D, N>, I extends BiDiI
 	@DontSynchronize("readOnly")
 	protected final boolean followReturnsPastSeeds;
 
+	@DontSynchronize("benign races")
+	public long methodsPropagatedCount;
+
 	@DontSynchronize("readOnly")
 	protected int maxJoinPointAbstractions = -1;
 
@@ -303,6 +306,9 @@ public class IFDSSolver<N, D extends FastSolverLinkedNode<D, N>, I extends BiDiI
 
 		// for each possible callee
 		Collection<SootMethod> callees = icfg.getCalleesOfCallAt(n);
+		if(callees != null) {
+			methodsPropagatedCount += callees.size();
+		}
 		if (callees != null && !callees.isEmpty()) {
 			if (maxCalleesPerCallSite < 0 || callees.size() <= maxCalleesPerCallSite) {
 				for (SootMethod sCalledProcN : callees) {

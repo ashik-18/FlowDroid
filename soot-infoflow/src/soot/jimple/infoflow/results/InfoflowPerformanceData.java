@@ -1,5 +1,8 @@
 package soot.jimple.infoflow.results;
 
+
+import heros.solver.Pair;
+import java.util.ArrayList;
 import java.util.Objects;
 
 /**
@@ -17,11 +20,15 @@ public class InfoflowPerformanceData {
 	private int maxMemoryConsumption = -1;
 	private long edgePropagationCount = -1;
 
+	private long methodPropagationCount = -1;
+
 	private int sourceCount = -1;
 	private int sinkCount = -1;
 
 	private long infoflowPropagationCount = -1;
 	private long aliasPropagationCount = -1;
+
+	private ArrayList<Pair<String, String>> sourceSinkMap = new ArrayList<>();
 
 	public InfoflowPerformanceData() {
 		//
@@ -234,6 +241,14 @@ public class InfoflowPerformanceData {
 			this.edgePropagationCount = edges + toAdd;
 	}
 
+	public void addMethodPropagationCount(long toAdd) {
+		long methods = this.methodPropagationCount;
+		if (methods < 0)
+			this.methodPropagationCount = toAdd;
+		else
+			this.methodPropagationCount = methods + toAdd;
+	}
+
 	/**
 	 * Sets the number of sources that were identified in the given input program
 	 * 
@@ -308,6 +323,22 @@ public class InfoflowPerformanceData {
 
 	public long getAliasPropagationCount() {
 		return this.aliasPropagationCount;
+	}
+
+	public long getMethodPropagationCount() {
+		return methodPropagationCount;
+	}
+
+	public void setMethodPropagationCount(long methodPropagationCount) {
+		this.methodPropagationCount = methodPropagationCount;
+	}
+
+	public ArrayList<Pair<String, String>> getSourceSinkMap() {
+		return sourceSinkMap;
+	}
+
+	public void addSourceSink(String source, String sink) {
+		this.sourceSinkMap.add(new Pair<>(source, sink));
 	}
 
 	@Override
