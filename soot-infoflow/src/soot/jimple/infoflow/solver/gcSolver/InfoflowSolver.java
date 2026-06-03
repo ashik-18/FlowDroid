@@ -167,6 +167,11 @@ public class InfoflowSolver extends IFDSSolver<Unit, Abstraction, IInfoflowCFG>
 	}
 
 	@Override
+	public long getMethodsPropagatedCount() {
+		return 0;
+	}
+
+	@Override
 	public long getPropagationCount() {
 		return propagationCount;
 	}

@@ -145,6 +145,9 @@ public class InfoflowResultsSerializer {
 
 		writePerformanceEntry(XmlConstants.Values.PERF_SOURCE_COUNT, performanceData.getSourceCount(), writer);
 		writePerformanceEntry(XmlConstants.Values.PERF_SINK_COUNT, performanceData.getSinkCount(), writer);
+		writePerformanceEntry(XmlConstants.Values.PERF_PROPAGATION_COUNT, (int) (performanceData.getInfoflowPropagationCount()+performanceData.getAliasPropagationCount()), writer);
+		writePerformanceEntry(XmlConstants.Values.METHOD_PERF_PROPAGATION_COUNT, (int) (performanceData.getMethodPropagationCount()), writer);
+
 	}
 
 	/**

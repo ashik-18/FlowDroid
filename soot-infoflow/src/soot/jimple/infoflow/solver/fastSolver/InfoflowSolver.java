@@ -165,6 +165,10 @@ public class InfoflowSolver extends IFDSSolver<Unit, Abstraction, IInfoflowCFG> 
 		return jumpFunctions.size();
 	}
 
+	public long getMethodsPropagatedCount() {
+		return methodsPropagatedCount;
+	}
+
 	@Override
 	public AbstractInfoflowProblem getTabulationProblem() {
 		return problem;

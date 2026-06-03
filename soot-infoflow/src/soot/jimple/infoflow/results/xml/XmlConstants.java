@@ -67,6 +67,9 @@ class XmlConstants {
 		public static final String PERF_SOURCE_COUNT = "SourceCount";
 		public static final String PERF_SINK_COUNT = "SinkCount";
 
+		public static final String PERF_PROPAGATION_COUNT = "PropagationCount";
+		public static final String METHOD_PERF_PROPAGATION_COUNT = "MethodPropagationCount";
+
 	}
 
 }
