@@ -1688,6 +1688,10 @@ public class SetupApplication implements ITaintWrapperDataFlowAnalysis {
 					lastResults.setPerformanceData(perfData = new InfoflowPerformanceData());
 				perfData.setCallgraphConstructionSeconds((int) callbackDuration);
 				perfData.setTotalRuntimeSeconds((int) Math.round((System.nanoTime() - beforeEntryPoint) / 1E9));
+				EvaluationConfig.setMemory_consumed(perfData.getMaxMemoryConsumption());
+				EvaluationConfig.setNum_methods_propagated(perfData.getMethodPropagationCount());
+				EvaluationConfig.setNum_edges_propagated(perfData.getEdgePropagationCount());
+				EvaluationConfig.setSourceSinkMap(perfData.getSourceSinkMap());
 			}
 		}
 
@@ -1708,7 +1712,7 @@ public class SetupApplication implements ITaintWrapperDataFlowAnalysis {
 	 * @param cfg     The control flow graph to use for writing out the results
 	 */
 	protected void serializeResults(InfoflowResults results, IInfoflowCFG cfg) {
-		if (results != null && !results.isEmpty()) {
+		if (results != null) {
 			String resultsFile = config.getAnalysisFileConfig().getOutputFile();
 			if (resultsFile != null && !resultsFile.isEmpty()) {
 				InfoflowResultsSerializer serializer = new InfoflowResultsSerializer(cfg, config);
